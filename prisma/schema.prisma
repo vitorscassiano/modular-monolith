@@ -1,0 +1,95 @@
+// Banco de dados ÚNICO (Postgres) com ownership de dados por módulo.
+// Cada módulo é dono do seu schema. Nenhum módulo altera tabelas de outro.
+//
+//   customer.*   order.*   inventory.*   billing.*   notification.*
+//
+// Não há foreign keys ATRAVÉS de schemas de módulos diferentes: o
+// acoplamento se dá por eventos/facade, nunca por join entre domínios.
+// Isso mantém a porta aberta para, no futuro, separar em bancos distintos.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["customer", "order", "inventory", "billing", "notification"]
+}
+
+// ─────────────────────────────── customer ───────────────────────────────
+model Customer {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("customers")
+  @@schema("customer")
+}
+
+// ──────────────────────────────── order ─────────────────────────────────
+model Order {
+  id         String      @id @default(uuid())
+  customerId String
+  status     String      @default("PENDING")
+  totalCents Int
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  items      OrderItem[]
+
+  @@map("orders")
+  @@schema("order")
+}
+
+model OrderItem {
+  id         String @id @default(uuid())
+  orderId    String
+  productId  String
+  quantity   Int
+  priceCents Int
+  order      Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("order_items")
+  @@schema("order")
+}
+
+// ────────────────────────────── inventory ───────────────────────────────
+model Product {
+  id        String @id @default(uuid())
+  sku       String @unique
+  name      String
+  available Int    @default(0)
+  reserved  Int    @default(0)
+
+  @@map("products")
+  @@schema("inventory")
+}
+
+// ─────────────────────────────── billing ────────────────────────────────
+model Invoice {
+  id         String   @id @default(uuid())
+  orderId    String
+  customerId String
+  amountCents Int
+  status     String   @default("OPEN")
+  createdAt  DateTime @default(now())
+
+  @@map("invoices")
+  @@schema("billing")
+}
+
+// ───────────────────────────── notification ─────────────────────────────
+model NotificationLog {
+  id        String   @id @default(uuid())
+  channel   String
+  target    String
+  message   String
+  createdAt DateTime @default(now())
+
+  @@map("notification_log")
+  @@schema("notification")
+}
