@@ -1,26 +1,35 @@
-import type { PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { Database } from "../../../../platform/database";
 import { Invoice, type InvoiceStatus } from "../../domain/entities/Invoice";
 import type { InvoiceRepository } from "../../domain/repositories/InvoiceRepository";
+import { invoices } from "../schema";
 
-export class PrismaInvoiceRepository implements InvoiceRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+/**
+ * Adapter de persistência com Drizzle. É o ÚNICO lugar do módulo que conhece
+ * o schema `billing` no banco.
+ */
+export class DrizzleInvoiceRepository implements InvoiceRepository {
+  constructor(private readonly db: Database) {}
 
   async save(invoice: Invoice): Promise<void> {
-    await this.prisma.invoice.upsert({
-      where: { id: invoice.id.value },
-      create: {
+    await this.db
+      .insert(invoices)
+      .values({
         id: invoice.id.value,
         orderId: invoice.orderId,
         customerId: invoice.customerId,
         amountCents: invoice.amountCents,
         status: invoice.status,
-      },
-      update: { status: invoice.status },
-    });
+      })
+      .onConflictDoUpdate({
+        target: invoices.id,
+        set: { status: invoice.status },
+      });
   }
 
   async findByOrderId(orderId: string): Promise<Invoice | null> {
-    const row = await this.prisma.invoice.findFirst({ where: { orderId } });
+    const [row] = await this.db.select().from(invoices).where(eq(invoices.orderId, orderId));
     if (!row) return null;
     return Invoice.rehydrate({
       id: row.id,

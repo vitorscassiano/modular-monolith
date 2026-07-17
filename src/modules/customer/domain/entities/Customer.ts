@@ -10,7 +10,7 @@ interface CustomerProps {
 
 /**
  * Customer — Aggregate Root. Concentra as invariantes do cliente e emite
- * domain events. Não conhece banco, HTTP nem Prisma.
+ * domain events. Não conhece banco, HTTP nem Drizzle.
  */
 export class Customer extends AggregateRoot {
   private props: CustomerProps;

@@ -5,7 +5,7 @@
  *
  * Uso:
  *   1. docker compose up -d
- *   2. npm run prisma:migrate
+ *   2. npm run db:migrate
  *   3. npm run dev            (em outro terminal)
  *   4. npx tsx scripts/seed.ts
  *   5. npm run demo

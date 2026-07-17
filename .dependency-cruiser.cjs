@@ -37,7 +37,8 @@ module.exports = {
           "^src/modules/[^/]+/api/",
           "^src/platform/",
           "fastify",
-          "@prisma/client",
+          "drizzle-orm",
+          "postgres",
           "pino",
         ],
       },
@@ -52,16 +53,18 @@ module.exports = {
     {
       name: "no-orm-outside-infrastructure",
       comment:
-        "Prisma só pode ser usado na camada de infraestrutura (repositories/persistence) " +
-        "e na plataforma de database.",
+        "Drizzle (drizzle-orm/postgres-js) só pode ser usado na camada de " +
+        "infraestrutura (repositories/persistence) e na plataforma de database.",
       severity: "error",
       from: {
         pathNot: [
           "^src/modules/[^/]+/infrastructure/",
           "^src/platform/database/",
+          "^scripts/",
+          "^drizzle\\.config\\.ts$",
         ],
       },
-      to: { path: "@prisma/client" },
+      to: { path: ["drizzle-orm", "postgres"] },
     },
     {
       name: "platform-knows-no-module",
@@ -75,7 +78,7 @@ module.exports = {
       comment: "O shared/kernel não pode depender de módulos, plataforma ou libs de I/O.",
       severity: "error",
       from: { path: "^src/shared/kernel/" },
-      to: { path: ["^src/modules/", "^src/platform/", "fastify", "@prisma/client"] },
+      to: { path: ["^src/modules/", "^src/platform/", "fastify", "drizzle-orm", "postgres"] },
     },
     {
       name: "no-circular",

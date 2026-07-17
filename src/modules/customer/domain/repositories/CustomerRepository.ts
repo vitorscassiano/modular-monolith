@@ -4,7 +4,7 @@ export const CUSTOMER_REPOSITORY = Symbol("CustomerRepository");
 
 /**
  * Port de persistência (definido pelo domínio, implementado pela infra).
- * O domínio depende desta abstração — nunca do Prisma.
+ * O domínio depende desta abstração — nunca do Drizzle.
  */
 export interface CustomerRepository {
   save(customer: Customer): Promise<void>;

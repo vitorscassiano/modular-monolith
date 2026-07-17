@@ -9,7 +9,7 @@ Especificação de origem: [`specs/modular.md`](specs/modular.md).
 
 ## Stack
 
-Node + TypeScript · Fastify · Prisma · PostgreSQL · Zod · Pino · Vitest ·
+Node + TypeScript · Fastify · Drizzle ORM · PostgreSQL · Zod · Pino · Vitest ·
 tsyringe (DI) · dependency-cruiser (regras arquiteturais).
 
 ## Como rodar
@@ -19,7 +19,7 @@ Pré-requisitos: Node 20+, Docker.
 ```bash
 npm install
 docker compose up -d          # Postgres em localhost:5433
-npm run prisma:migrate        # cria os schemas customer/order/inventory/billing/notification
+npm run db:migrate            # cria os schemas customer/order/inventory/billing/notification
 npm run dev                   # sobe o Fastify em http://localhost:3000
 
 # em outro terminal:
@@ -54,7 +54,7 @@ modules/<nome>/
 ├── api/            # HTTP: controller + routes (Fastify) + validação Zod
 ├── application/    # casos de uso (commands/queries), ports, subscriptions
 ├── domain/         # entities, value-objects, repositories (ports), events
-├── infrastructure/ # adapters: PrismaRepository, Facade impl, notifier
+├── infrastructure/ # adapters: Drizzle schema + repositories, Facade impl, notifier
 ├── contracts/      # API PÚBLICA: Facade + eventos + DTOs
 ├── register.ts     # registra dependências no container (DI)
 └── index.ts        # exporta SOMENTE contracts (o resto é privado)
@@ -77,7 +77,7 @@ modules/<nome>/
 ```
 POST /orders
   → OrderController → CreateOrder (valida cliente via CustomerFacade)
-  → Order (aggregate) → OrderRepository (Prisma)
+  → Order (aggregate) → OrderRepository (Drizzle)
   → publica OrderCreated no Event Bus
         ├─ Inventory  reage → ReserveStock → publica StockReserved
         ├─ Billing    reage → GenerateInvoice → publica InvoiceGenerated
@@ -92,14 +92,14 @@ operação compartilham o mesmo `correlationId` (observabilidade fim-a-fim).
 
 Banco único, um **schema Postgres por módulo** (`customer.*`, `order.*`,
 `inventory.*`, `billing.*`, `notification.*`), definido em
-[`prisma/schema.prisma`](prisma/schema.prisma) via `multiSchema`. Não há foreign
+`src/modules/<nome>/infrastructure/schema.ts` via `pgSchema`. Não há foreign
 keys entre schemas de módulos diferentes — o acoplamento é por evento/facade,
 mantendo aberta a separação futura em bancos distintos.
 
 ## Regras arquiteturais (dependency-cruiser)
 
 - Um módulo nunca importa `api/application/domain/infrastructure` de outro.
-- O domínio não conhece infraestrutura, HTTP nem Prisma.
-- Prisma só na `infrastructure/` (e em `platform/database`).
+- O domínio não conhece infraestrutura, HTTP nem Drizzle.
+- Drizzle só na `infrastructure/` (e em `platform/database`).
 - `platform/` e `shared/kernel/` não conhecem módulos.
 - Sem dependências circulares.

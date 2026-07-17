@@ -10,6 +10,10 @@ import type { ReserveStock } from "./commands/ReserveStock";
 export function registerInventorySubscriptions(bus: EventBus, reserveStock: ReserveStock): void {
   bus.subscribe<OrderCreated>(OrderCreated.EVENT_NAME, async (event) => {
     await reserveStock.execute({
+      // eventId é a chave de idempotência: o mesmo OrderCreated entregue
+      // duas vezes (at-least-once) cai no has(eventId) e vira no-op.
+      eventId: event.eventId,
+      eventName: event.eventName,
       orderId: event.payload.orderId,
       items: event.payload.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
     });

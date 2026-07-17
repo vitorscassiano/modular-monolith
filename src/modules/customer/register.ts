@@ -1,5 +1,5 @@
 import type { DependencyContainer } from "tsyringe";
-import { PRISMA, type PrismaClient } from "../../platform/database";
+import { DATABASE, type Database } from "../../platform/database";
 import { EVENT_BUS, type EventBus } from "../../platform/events";
 import { CreateCustomer } from "./application/commands/CreateCustomer";
 import { FindCustomer } from "./application/queries/FindCustomer";
@@ -7,16 +7,16 @@ import { CUSTOMER_REPOSITORY, type CustomerRepository } from "./domain/repositor
 import { CustomerController } from "./api/controller";
 import { CUSTOMER_FACADE } from "./contracts/CustomerFacade";
 import { CustomerFacadeImpl } from "./infrastructure/CustomerFacadeImpl";
-import { PrismaCustomerRepository } from "./infrastructure/repositories/PrismaCustomerRepository";
+import { DrizzleCustomerRepository } from "./infrastructure/repositories/DrizzleCustomerRepository";
 import { CREATE_CUSTOMER, CUSTOMER_CONTROLLER, FIND_CUSTOMER } from "./tokens";
 
 /**
  * Composição do módulo Customer. Registra suas dependências no container.
- * O módulo só CONSOME abstrações da plataforma (PRISMA, EVENT_BUS).
+ * O módulo só CONSOME abstrações da plataforma (DATABASE, EVENT_BUS).
  */
 export function registerCustomer(container: DependencyContainer): void {
   container.register<CustomerRepository>(CUSTOMER_REPOSITORY, {
-    useFactory: (c) => new PrismaCustomerRepository(c.resolve<PrismaClient>(PRISMA)),
+    useFactory: (c) => new DrizzleCustomerRepository(c.resolve<Database>(DATABASE)),
   });
 
   container.register(CREATE_CUSTOMER, {

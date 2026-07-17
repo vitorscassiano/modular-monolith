@@ -1,15 +1,15 @@
 import type { DependencyContainer } from "tsyringe";
-import { PRISMA, type PrismaClient } from "../../platform/database";
+import { DATABASE, type Database } from "../../platform/database";
 import { EVENT_BUS, type EventBus } from "../../platform/events";
 import { GenerateInvoice } from "./application/commands/GenerateInvoice";
 import { registerBillingSubscriptions } from "./application/subscriptions";
 import { INVOICE_REPOSITORY, type InvoiceRepository } from "./domain/repositories/InvoiceRepository";
-import { PrismaInvoiceRepository } from "./infrastructure/repositories/PrismaInvoiceRepository";
+import { DrizzleInvoiceRepository } from "./infrastructure/repositories/DrizzleInvoiceRepository";
 import { GENERATE_INVOICE } from "./tokens";
 
 export function registerBilling(container: DependencyContainer): void {
   container.register<InvoiceRepository>(INVOICE_REPOSITORY, {
-    useFactory: (c) => new PrismaInvoiceRepository(c.resolve<PrismaClient>(PRISMA)),
+    useFactory: (c) => new DrizzleInvoiceRepository(c.resolve<Database>(DATABASE)),
   });
 
   container.register(GENERATE_INVOICE, {

@@ -10,6 +10,7 @@ import type { OrderRepository } from "../../modules/order/domain/repositories/Or
 import { OrderCreated } from "../../modules/order/contracts/events";
 
 import { ReserveStock } from "../../modules/inventory/application/commands/ReserveStock";
+import type { ProcessedEventRepository } from "../../modules/inventory/domain/repositories/ProcessedEventRepository";
 import { registerInventorySubscriptions } from "../../modules/inventory/application/subscriptions";
 import { Product } from "../../modules/inventory/domain/entities/Product";
 import type { ProductRepository } from "../../modules/inventory/domain/repositories/ProductRepository";
@@ -22,6 +23,7 @@ import type { InvoiceRepository } from "../../modules/billing/domain/repositorie
 import { InvoiceGenerated } from "../../modules/billing/contracts/events";
 
 import { NotificationService } from "../../modules/notification/application/NotificationService";
+import type { ProcessedEventRepository as NotificationProcessedEventRepository } from "../../modules/notification/domain/repositories/ProcessedEventRepository";
 import { registerNotificationSubscriptions } from "../../modules/notification/application/subscriptions";
 import type { NotificationMessage, Notifier } from "../../modules/notification/application/ports/Notifier";
 
@@ -56,6 +58,16 @@ class FakeProductRepo implements ProductRepository {
   }
 }
 
+class FakeProcessedEventRepo implements ProcessedEventRepository {
+  private readonly seen = new Set<string>();
+  async has(eventId: string): Promise<boolean> {
+    return this.seen.has(eventId);
+  }
+  async markProcessed(eventId: string): Promise<void> {
+    this.seen.add(eventId);
+  }
+}
+
 class FakeInvoiceRepo implements InvoiceRepository {
   readonly saved: Invoice[] = [];
   async save(invoice: Invoice): Promise<void> {
@@ -73,6 +85,16 @@ class CapturingNotifier implements Notifier {
   }
 }
 
+class FakeNotificationProcessedEventRepo implements NotificationProcessedEventRepository {
+  private readonly seen = new Set<string>();
+  async has(eventId: string): Promise<boolean> {
+    return this.seen.has(eventId);
+  }
+  async markProcessed(eventId: string): Promise<void> {
+    this.seen.add(eventId);
+  }
+}
+
 const facade: CustomerFacade = { findById: async () => null, exists: async () => true };
 
 describe("Fluxo Criar Pedido (event-driven, in-memory)", () => {
@@ -80,10 +102,16 @@ describe("Fluxo Criar Pedido (event-driven, in-memory)", () => {
     const bus = new FakeEventBus();
 
     // Módulos assinam seus eventos, exatamente como no composition root.
-    registerInventorySubscriptions(bus, new ReserveStock(new FakeProductRepo(), bus, silentLogger));
+    registerInventorySubscriptions(
+      bus,
+      new ReserveStock(new FakeProductRepo(), new FakeProcessedEventRepo(), bus, silentLogger),
+    );
     registerBillingSubscriptions(bus, new GenerateInvoice(new FakeInvoiceRepo(), bus));
     const notifier = new CapturingNotifier();
-    registerNotificationSubscriptions(bus, new NotificationService(notifier));
+    registerNotificationSubscriptions(
+      bus,
+      new NotificationService(notifier, new FakeNotificationProcessedEventRepo()),
+    );
 
     const createOrder = new CreateOrder(new FakeOrderRepo(), bus, facade);
     const result = await runWithCorrelation(

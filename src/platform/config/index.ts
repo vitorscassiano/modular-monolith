@@ -6,6 +6,12 @@ import { z } from "zod";
  */
 const schema = z.object({
   DATABASE_URL: z.string().url(),
+  // Opcional: o Event Bus hoje é in-memory. Quando houver um RabbitMQEventBus,
+  // ele consome este URL; tests continuam funcionando sem o broker.
+  RABBITMQ_URL: z
+    .string()
+    .url()
+    .default("amqp://app:app@localhost:5672/modular_monolith"),
   PORT: z.coerce.number().default(3000),
   LOG_LEVEL: z
     .enum(["fatal", "error", "warn", "info", "debug", "trace"])

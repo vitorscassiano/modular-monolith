@@ -13,28 +13,29 @@
     "test:watch": "vitest",
     "arch": "depcruise src --config .dependency-cruiser.cjs",
     "arch:graph": "depcruise src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > docs/dependency-graph.svg",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
-    "db:push": "prisma db push",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
     "infra:up": "docker compose up -d",
     "infra:down": "docker compose down"
   },
-  "prisma": {
-    "schema": "prisma/schema.prisma"
-  },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "amqplib": "^2.0.1",
+    "drizzle-orm": "^0.45.2",
     "fastify": "^4.28.1",
     "pino": "^9.5.0",
+    "postgres": "^3.4.9",
     "reflect-metadata": "^0.2.2",
     "tsyringe": "^4.8.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@types/amqplib": "^0.10.8",
     "@types/node": "^22.9.0",
     "dependency-cruiser": "^16.5.0",
+    "drizzle-kit": "^0.31.10",
     "pino-pretty": "^13.0.0",
-    "prisma": "^5.22.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^2.1.5"
@@ -42,8 +43,7 @@
   "allowScripts": {
     "esbuild@0.28.1": true,
     "esbuild@0.21.5": true,
-    "@prisma/client@5.22.0": true,
-    "@prisma/engines@5.22.0": true,
-    "prisma@5.22.0": true
+    "esbuild@0.25.12": true,
+    "esbuild@0.18.20": true
   }
 }

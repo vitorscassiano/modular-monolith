@@ -3,15 +3,15 @@ import { buildContainer } from "./composition-root";
 import { buildServer } from "./server";
 
 /**
- * Ponto de entrada. Sobe a aplicação inteira e cuida do shutdown gracioso.
+ * Ponto de entrada. Soba a aplicação inteira e cuida do shutdown gracioso.
+ * Ordem de subida: composition-root (config, logger, drizzle, rabbitmq, módulos) → HTTP listen.
+ * Ordem de descida: HTTP close → drizzle (postgres-js) end → event bus disconnect.
  */
 async function main(): Promise<void> {
-  const ctx = buildContainer();
-  const { logger, prisma, config } = ctx;
+  const ctx = await buildContainer();
+  const { logger, db, config, eventBus } = ctx;
 
-  await prisma.$connect();
   logger.info("database connected");
-
   const app = buildServer(ctx);
   await app.listen({ port: config.PORT, host: "0.0.0.0" });
   logger.info({ port: config.PORT }, "HTTP server listening");
@@ -19,7 +19,8 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string) => {
     logger.info({ signal }, "shutting down");
     await app.close();
-    await prisma.$disconnect();
+    await db.$client.end();
+    await eventBus.disconnect();
     process.exit(0);
   };
   process.on("SIGINT", () => void shutdown("SIGINT"));

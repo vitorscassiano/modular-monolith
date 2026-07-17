@@ -1,6 +1,8 @@
-import type { PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import type { Database } from "../../../platform/database";
 import type { Logger } from "../../../platform/logging";
 import type { NotificationMessage, Notifier } from "../application/ports/Notifier";
+import { notificationLog } from "./schema";
 
 /**
  * Adapter de notificação da POC: registra a "entrega" de forma estruturada e
@@ -9,7 +11,7 @@ import type { NotificationMessage, Notifier } from "../application/ports/Notifie
  */
 export class LogNotifier implements Notifier {
   constructor(
-    private readonly prisma: PrismaClient,
+    private readonly db: Database,
     private readonly logger: Logger,
   ) {}
 
@@ -18,8 +20,11 @@ export class LogNotifier implements Notifier {
       { module: "notification", channel: message.channel, target: message.target },
       `notification sent via ${message.channel}: ${message.message}`,
     );
-    await this.prisma.notificationLog.create({
-      data: { channel: message.channel, target: message.target, message: message.message },
+    await this.db.insert(notificationLog).values({
+      id: randomUUID(),
+      channel: message.channel,
+      target: message.target,
+      message: message.message,
     });
   }
 }

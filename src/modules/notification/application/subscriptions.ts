@@ -13,15 +13,17 @@ import type { NotificationService } from "./NotificationService";
  *   InvoiceGenerated -> SMS
  */
 export function registerNotificationSubscriptions(bus: EventBus, service: NotificationService): void {
-  bus.subscribe<CustomerCreated>(CustomerCreated.EVENT_NAME, (e) =>
-    service.customerWelcome(e.payload.email, e.payload.name),
-  );
+  // eventId é a chave de idempotência: mesmo evento entregue duas vezes
+  // (at-least-once) cai em has(eventId)=true e vira skip, sem duplicar.
+  bus.subscribe<CustomerCreated>(CustomerCreated.EVENT_NAME, async (e) => {
+    await service.customerWelcome(e.eventId, e.payload.email, e.payload.name);
+  });
 
-  bus.subscribe<OrderCreated>(OrderCreated.EVENT_NAME, (e) =>
-    service.orderPlaced(e.payload.customerId, e.payload.orderId),
-  );
+  bus.subscribe<OrderCreated>(OrderCreated.EVENT_NAME, async (e) => {
+    await service.orderPlaced(e.eventId, e.payload.customerId, e.payload.orderId);
+  });
 
-  bus.subscribe<InvoiceGenerated>(InvoiceGenerated.EVENT_NAME, (e) =>
-    service.invoiceIssued(e.payload.customerId, e.payload.invoiceId, e.payload.amountCents),
-  );
+  bus.subscribe<InvoiceGenerated>(InvoiceGenerated.EVENT_NAME, async (e) => {
+    await service.invoiceIssued(e.eventId, e.payload.customerId, e.payload.invoiceId, e.payload.amountCents);
+  });
 }

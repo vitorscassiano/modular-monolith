@@ -18,5 +18,29 @@ services:
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: modular-monolith-broker
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: app
+      RABBITMQ_DEFAULT_PASS: app
+      RABBITMQ_DEFAULT_VHOST: modular_monolith
+    ports:
+      # AMQP — cliente (app) conecta aqui
+      - "5672:5672"
+      # Management UI — http://localhost:15672 (app/app)
+      - "15672:15672"
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      # rabbitmq-diagnostics ping retorna 0 quando o nó está saudável
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
 volumes:
   pgdata:
+  rabbitmqdata:
